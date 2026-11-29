@@ -56,6 +56,23 @@ func main() {
 		opts = append(opts, ztmcp.WithCentralV2Token(v2Token))
 	}
 
+	// profile 选了但对应 token 缺失时，该组工具不会注册。这里说明原因，
+	// 否则 MCP 客户端里那个 server 会显示 0 个工具，看起来像坏了。
+	switch p {
+	case ztmcp.ProfileCentral:
+		if token == "" {
+			log.Printf("profile=central 但未设置 ZT_CENTRAL_TOKEN，该组工具不会注册")
+		}
+	case ztmcp.ProfileCentralV2:
+		if os.Getenv("ZT_CENTRAL_V2_TOKEN") == "" {
+			log.Printf("profile=central-v2 但未设置 ZT_CENTRAL_V2_TOKEN，该组工具不会注册")
+		}
+	case ztmcp.ProfileLocal:
+		if localClientToken == "" {
+			log.Printf("profile=local 但未设置 ZT_LOCAL_TOKEN，将尝试读取系统默认 authtoken")
+		}
+	}
+
 	s := ztmcp.New("zerotier", "1.1.0", opts...)
 
 	if err := s.ServeStdio(); err != nil {
