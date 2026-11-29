@@ -43,13 +43,12 @@ func v2Result(resp v2Response) (*mcp.CallToolResult, error) {
 }
 
 var (
-	errActionRequired  = errors.New("缺少必需参数 action")
-	errUnknownAction   = "未知的 action：%s"
-	errRolesEmpty      = errors.New("roles 不能为空")
-	errEmailsEmpty     = errors.New("emails 不能为空")
-	errNoAllowedSvcs   = errors.New("allowed_services 解析后为空")
-	errScopeRequired   = errors.New("scope 只能是 org / network / network_group")
-	errResourceMissing = errors.New("该 scope 需要对应的资源 ID")
+	errActionRequired = errors.New("缺少必需参数 action")
+	errUnknownAction  = "未知的 action：%s"
+	errRolesEmpty     = errors.New("roles 不能为空")
+	errEmailsEmpty    = errors.New("emails 不能为空")
+	errNoAllowedSvcs  = errors.New("allowed_services 解析后为空")
+	errScopeRequired  = errors.New("scope 只能是 org / network / network_group")
 )
 
 // registerCentralV2Tools 注册 Central V2 工具。
@@ -124,7 +123,8 @@ func (s *Server) registerCentralV2Tools() {
 			mcp.WithString("network_id", mcp.Required(), mcp.Description("网络 ID")),
 			mcp.WithString("member_id", mcp.Description("成员/设备 ID（get/update 必填）")),
 			mcp.WithString("device_ids", mcp.Description("设备 ID（10 位十六进制），多个用逗号分隔（add/remove 必填）")),
-			mcp.WithString("names", mcp.Description("设备名称，与 device_ids 一一对应")),
+			mcp.WithString("names", mcp.Description("设备名称，与 device_ids 一一对应（仅 add 用）")),
+			mcp.WithString("name", mcp.Description("成员显示名（仅 update 用）")),
 			mcp.WithString("description", mcp.Description("设备描述")),
 			mcp.WithString("ipv4_assignments", mcp.Description("静态 IPv4 地址，多个用逗号分隔")),
 			mcp.WithString("ipv6_assignments", mcp.Description("静态 IPv6 地址，多个用逗号分隔")),
@@ -635,7 +635,14 @@ func (s *Server) handleV2MembersTool(ctx context.Context, req mcp.CallToolReques
 		}
 
 		body := centralv2.UpdateMemberRequest{}
-		if name := req.GetString("names", ""); name != "" {
+		// update 用单数 name；为兼容仍接受 names（取第一项）
+		name := req.GetString("name", "")
+		if name == "" {
+			if names := splitOrEmpty(req.GetString("names", "")); len(names) > 0 {
+				name = names[0]
+			}
+		}
+		if name != "" {
 			body.Name = &name
 		}
 		if desc := req.GetString("description", ""); desc != "" {
