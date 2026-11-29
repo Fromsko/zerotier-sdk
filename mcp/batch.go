@@ -89,6 +89,10 @@ func parseMemberIDs(s string) []string {
 
 // handleBatchAuthorize 批量授权
 func (s *Server) handleBatchAuthorize(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -115,6 +119,10 @@ func (s *Server) handleBatchAuthorize(ctx context.Context, req mcp.CallToolReque
 
 // handleBatchDeauthorize 批量取消授权
 func (s *Server) handleBatchDeauthorize(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -141,6 +149,10 @@ func (s *Server) handleBatchDeauthorize(ctx context.Context, req mcp.CallToolReq
 
 // handleBatchDelete 批量删除
 func (s *Server) handleBatchDelete(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -167,6 +179,10 @@ func (s *Server) handleBatchDelete(ctx context.Context, req mcp.CallToolRequest)
 
 // handleBatchRename 批量重命名
 func (s *Server) handleBatchRename(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -199,6 +215,10 @@ func (s *Server) handleBatchRename(ctx context.Context, req mcp.CallToolRequest)
 
 // handleBatchSetIP 批量设置 IP
 func (s *Server) handleBatchSetIP(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -252,6 +272,10 @@ func isMemberOnline(m *zerotier.Member) bool {
 
 // handleMembersRank 成员排行榜
 func (s *Server) handleMembersRank(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
