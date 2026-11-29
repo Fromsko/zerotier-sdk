@@ -159,6 +159,8 @@ func (s *Server) registerCentralV2Tools() {
 		),
 		s.handleV2CreateNetworkGroup,
 	)
+
+	s.registerCentralV2ExtraTools()
 }
 
 // handleV2Orgs 列出组织

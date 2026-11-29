@@ -2,6 +2,7 @@
 package client
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -22,6 +23,10 @@ type Client interface {
 	Peers() PeerService
 	// Controller 控制器管理（自托管时可用）
 	Controller() ControllerService
+	// System 节点配置与健康检查
+	System() SystemService
+	// Moon 根服务器管理
+	Moon() MoonService
 }
 
 // client 客户端实现
@@ -29,6 +34,8 @@ type client struct {
 	baseURL    string
 	token      string
 	httpClient *http.Client
+	system     SystemService
+	moon       MoonService
 }
 
 // Option 客户端配置选项
@@ -87,6 +94,11 @@ func New(opts ...Option) Client {
 	if c.token == "" {
 		c.token = readDefaultToken()
 	}
+
+	// 注册 systemService
+	c.system = &systemService{client: c}
+	// 注册 moonService
+	c.moon = &moonService{client: c}
 
 	return c
 }
@@ -171,4 +183,23 @@ func (c *client) Peers() PeerService {
 // Controller 返回控制器服务
 func (c *client) Controller() ControllerService {
 	return &controllerService{client: c}
+}
+
+// doJSON 以 JSON body 发起请求
+func (c *client) doJSON(method, path string, body interface{}) ([]byte, error) {
+	data, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("marshal body: %w", err)
+	}
+	return c.do(method, path, bytes.NewReader(data))
+}
+
+// System 获取节点配置与健康检查服务
+func (c *client) System() SystemService {
+	return c.system
+}
+
+// Moon 获取根服务器管理服务
+func (c *client) Moon() MoonService {
+	return c.moon
 }
