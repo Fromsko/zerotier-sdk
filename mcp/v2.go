@@ -265,6 +265,10 @@ func (s *Server) registerCentralV2Tools() {
 
 // handleV2OrgsTool 组织管理
 func (s *Server) handleV2OrgsTool(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentralV2(); r != nil {
+		return r, nil
+	}
+
 	action, err := req.RequireString("action")
 	if err != nil {
 		return errorResult("%s", errActionRequired), nil
@@ -369,6 +373,10 @@ func (s *Server) handleV2OrgsTool(ctx context.Context, req mcp.CallToolRequest) 
 
 // handleV2NetworkGroupsTool 网络组管理
 func (s *Server) handleV2NetworkGroupsTool(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentralV2(); r != nil {
+		return r, nil
+	}
+
 	action, err := req.RequireString("action")
 	if err != nil {
 		return errorResult("%s", errActionRequired), nil
@@ -503,6 +511,10 @@ func v2NetworkConfig(req mcp.CallToolRequest) *centralv2.NetworkConfigRequest {
 
 // handleV2NetworksTool 网络管理
 func (s *Server) handleV2NetworksTool(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentralV2(); r != nil {
+		return r, nil
+	}
+
 	action, err := req.RequireString("action")
 	if err != nil {
 		return errorResult("%s", errActionRequired), nil
@@ -603,6 +615,10 @@ func (s *Server) handleV2NetworksTool(ctx context.Context, req mcp.CallToolReque
 
 // handleV2MembersTool 成员查询与维护
 func (s *Server) handleV2MembersTool(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentralV2(); r != nil {
+		return r, nil
+	}
+
 	action, err := req.RequireString("action")
 	if err != nil {
 		return errorResult("%s", errActionRequired), nil
@@ -719,6 +735,10 @@ func (s *Server) handleV2MembersTool(ctx context.Context, req mcp.CallToolReques
 
 // handleV2MemberActionTool 成员授权动作（单个或批量）
 func (s *Server) handleV2MemberActionTool(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentralV2(); r != nil {
+		return r, nil
+	}
+
 	action, err := req.RequireString("action")
 	if err != nil {
 		return errorResult("%s", errActionRequired), nil
@@ -778,6 +798,10 @@ func (s *Server) handleV2MemberActionTool(ctx context.Context, req mcp.CallToolR
 
 // handleV2WebhooksTool Webhook 管理
 func (s *Server) handleV2WebhooksTool(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentralV2(); r != nil {
+		return r, nil
+	}
+
 	action, err := req.RequireString("action")
 	if err != nil {
 		return errorResult("%s", errActionRequired), nil
@@ -891,6 +915,10 @@ func (s *Server) handleV2WebhooksTool(ctx context.Context, req mcp.CallToolReque
 
 // handleV2ServiceAccountsTool 服务账号管理
 func (s *Server) handleV2ServiceAccountsTool(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentralV2(); r != nil {
+		return r, nil
+	}
+
 	action, err := req.RequireString("action")
 	if err != nil {
 		return errorResult("%s", errActionRequired), nil
@@ -981,6 +1009,10 @@ func (s *Server) handleV2ServiceAccountsTool(ctx context.Context, req mcp.CallTo
 
 // handleV2ApiKeysTool API Key 管理
 func (s *Server) handleV2ApiKeysTool(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentralV2(); r != nil {
+		return r, nil
+	}
+
 	action, err := req.RequireString("action")
 	if err != nil {
 		return errorResult("%s", errActionRequired), nil
@@ -1104,6 +1136,10 @@ func v2ScopeID(req mcp.CallToolRequest) (scope, resourceID string, err error) {
 
 // handleV2IamTool IAM 管理
 func (s *Server) handleV2IamTool(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentralV2(); r != nil {
+		return r, nil
+	}
+
 	action, err := req.RequireString("action")
 	if err != nil {
 		return errorResult("%s", errActionRequired), nil
@@ -1209,6 +1245,10 @@ func (s *Server) handleV2IamTool(ctx context.Context, req mcp.CallToolRequest) (
 
 // handleV2PermissionsTool 检查权限
 func (s *Server) handleV2PermissionsTool(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentralV2(); r != nil {
+		return r, nil
+	}
+
 	permission, err := req.RequireString("permission")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -1283,6 +1323,10 @@ func parseAllowedServices(s string) ([]centralv2.FlowRuleIsolationAllowedPorts, 
 
 // handleV2FlowRulesTool 流规则管理
 func (s *Server) handleV2FlowRulesTool(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentralV2(); r != nil {
+		return r, nil
+	}
+
 	action, err := req.RequireString("action")
 	if err != nil {
 		return errorResult("%s", errActionRequired), nil
@@ -1367,6 +1411,10 @@ func (s *Server) handleV2FlowRulesTool(ctx context.Context, req mcp.CallToolRequ
 
 // handleV2UserTool 当前用户管理
 func (s *Server) handleV2UserTool(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentralV2(); r != nil {
+		return r, nil
+	}
+
 	action, err := req.RequireString("action")
 	if err != nil {
 		return errorResult("%s", errActionRequired), nil

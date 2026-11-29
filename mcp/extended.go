@@ -513,6 +513,10 @@ func (s *Server) handleControllerMemberInfo(ctx context.Context, req mcp.CallToo
 // ============================================
 
 func (s *Server) handleCentralNetworkInfo(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -526,6 +530,10 @@ func (s *Server) handleCentralNetworkInfo(ctx context.Context, req mcp.CallToolR
 }
 
 func (s *Server) handleCentralCreateNetwork(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	name, err := req.RequireString("name")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -552,6 +560,10 @@ func (s *Server) handleCentralCreateNetwork(ctx context.Context, req mcp.CallToo
 }
 
 func (s *Server) handleCentralUpdateNetwork(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -576,6 +588,10 @@ func (s *Server) handleCentralUpdateNetwork(ctx context.Context, req mcp.CallToo
 }
 
 func (s *Server) handleCentralDeleteNetwork(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -588,6 +604,10 @@ func (s *Server) handleCentralDeleteNetwork(ctx context.Context, req mcp.CallToo
 }
 
 func (s *Server) handleCentralMemberInfo(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -605,6 +625,10 @@ func (s *Server) handleCentralMemberInfo(ctx context.Context, req mcp.CallToolRe
 }
 
 func (s *Server) handleCentralDeleteMember(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -622,6 +646,10 @@ func (s *Server) handleCentralDeleteMember(ctx context.Context, req mcp.CallTool
 
 // handleCentralAuthorizeWithIP 是业务组合工具：先授权，再分配 IP，并可设置名称
 func (s *Server) handleCentralAuthorizeWithIP(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -654,6 +682,10 @@ func (s *Server) handleCentralAuthorizeWithIP(ctx context.Context, req mcp.CallT
 }
 
 func (s *Server) handleCentralInvitations(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	invites, err := s.centralClient.Invitations().List()
 	if err != nil {
 		return errorResult("获取邀请列表失败: %v", err), nil
@@ -662,6 +694,10 @@ func (s *Server) handleCentralInvitations(ctx context.Context, req mcp.CallToolR
 }
 
 func (s *Server) handleCentralCreateInvitation(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	email, err := req.RequireString("email")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -680,6 +716,10 @@ func (s *Server) handleCentralCreateInvitation(ctx context.Context, req mcp.Call
 }
 
 func (s *Server) handleCentralAcceptInvitation(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	inviteID, err := req.RequireString("invite_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -693,6 +733,10 @@ func (s *Server) handleCentralAcceptInvitation(ctx context.Context, req mcp.Call
 }
 
 func (s *Server) handleCentralDeclineInvitation(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	inviteID, err := req.RequireString("invite_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -705,6 +749,10 @@ func (s *Server) handleCentralDeclineInvitation(ctx context.Context, req mcp.Cal
 }
 
 func (s *Server) handleCentralOrganization(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	orgID := req.GetString("org_id", "")
 	var org *zerotier.Organization
 	var err error
@@ -720,6 +768,10 @@ func (s *Server) handleCentralOrganization(ctx context.Context, req mcp.CallTool
 }
 
 func (s *Server) handleCentralOrganizationMembers(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	orgID, err := req.RequireString("org_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -733,6 +785,10 @@ func (s *Server) handleCentralOrganizationMembers(ctx context.Context, req mcp.C
 }
 
 func (s *Server) handleCentralUser(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	userID, err := req.RequireString("user_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -746,6 +802,10 @@ func (s *Server) handleCentralUser(ctx context.Context, req mcp.CallToolRequest)
 }
 
 func (s *Server) handleCentralRandomToken(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	token, err := s.centralClient.RandomToken()
 	if err != nil {
 		return errorResult("获取随机 Token 失败: %v", err), nil
@@ -754,6 +814,10 @@ func (s *Server) handleCentralRandomToken(ctx context.Context, req mcp.CallToolR
 }
 
 func (s *Server) handleCentralCreateToken(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	userID, err := req.RequireString("user_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -778,6 +842,10 @@ func (s *Server) handleCentralCreateToken(ctx context.Context, req mcp.CallToolR
 }
 
 func (s *Server) handleCentralDeleteToken(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	userID, err := req.RequireString("user_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil
@@ -794,6 +862,10 @@ func (s *Server) handleCentralDeleteToken(ctx context.Context, req mcp.CallToolR
 }
 
 func (s *Server) handleCentralSetNetworkUserPermissions(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return errorResult("%s", err.Error()), nil

@@ -107,7 +107,11 @@ func (s *Server) MCPServer() *server.MCPServer {
 	return s.mcpServer
 }
 
-// registerTools 按 profile 注册工具组
+// registerTools 按 profile 注册工具组。
+//
+// 只按 profile 决定注册与否，不看 token：profile 是使用方的显式选择，
+// 选了 central 却因为没配 token 而注册 0 个工具，在客户端里看起来像坏了。
+// token 缺失改为在调用时报错，见 ensureCentral / ensureCentralV2。
 func (s *Server) registerTools() {
 	// 本地 API 工具：节点状态、网络、Peer、配置、健康、Moon、本地控制器
 	if s.wants(ProfileLocal) {
@@ -115,17 +119,33 @@ func (s *Server) registerTools() {
 		s.registerLocalExtraTools()
 	}
 
-	// 云端 API 工具（Central v1，需要 token）
-	if s.wants(ProfileCentral) && s.centralClient != nil {
+	// 云端 API 工具（Central v1）
+	if s.wants(ProfileCentral) {
 		s.registerCentralTools()
 		s.registerCentralExtraTools()
 		s.registerBatchTools()
 	}
 
-	// Central V2 API 工具（需要 token）
-	if s.wants(ProfileCentralV2) && s.centralV2Client != nil {
+	// Central V2 API 工具
+	if s.wants(ProfileCentralV2) {
 		s.registerCentralV2Tools()
 	}
+}
+
+// ensureCentral 确认 Central v1 客户端可用，未配置 token 时返回错误结果
+func (s *Server) ensureCentral() *mcp.CallToolResult {
+	if s.centralClient == nil {
+		return errorResult("未配置 ZT_CENTRAL_TOKEN，无法调用 Central v1 API")
+	}
+	return nil
+}
+
+// ensureCentralV2 确认 Central v2 客户端可用，未配置 token 时返回错误结果
+func (s *Server) ensureCentralV2() *mcp.CallToolResult {
+	if s.centralV2Client == nil {
+		return errorResult("未配置 ZT_CENTRAL_V2_TOKEN，无法调用 Central v2 API")
+	}
+	return nil
 }
 
 // registerLocalTools 注册本地 API 工具
@@ -279,6 +299,10 @@ func (s *Server) registerCentralTools() {
 // ============================================
 
 func (s *Server) handleStatus(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	status, err := s.localClient.Status()
 	if err != nil {
 		return mcp.NewToolResultError(fmt.Sprintf("获取状态失败: %v", err)), nil
@@ -299,6 +323,10 @@ func (s *Server) handleStatus(ctx context.Context, req mcp.CallToolRequest) (*mc
 }
 
 func (s *Server) handleNetworks(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networks, err := s.localClient.Networks().List()
 	if err != nil {
 		return mcp.NewToolResultError(fmt.Sprintf("获取网络失败: %v", err)), nil
@@ -319,6 +347,10 @@ func (s *Server) handleNetworks(ctx context.Context, req mcp.CallToolRequest) (*
 }
 
 func (s *Server) handleJoin(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return mcp.NewToolResultError(err.Error()), nil
@@ -333,6 +365,10 @@ func (s *Server) handleJoin(ctx context.Context, req mcp.CallToolRequest) (*mcp.
 }
 
 func (s *Server) handleLeave(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return mcp.NewToolResultError(err.Error()), nil
@@ -346,6 +382,10 @@ func (s *Server) handleLeave(ctx context.Context, req mcp.CallToolRequest) (*mcp
 }
 
 func (s *Server) handlePeers(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	peers, err := s.localClient.Peers().List()
 	if err != nil {
 		return mcp.NewToolResultError(fmt.Sprintf("获取 Peers 失败: %v", err)), nil
@@ -371,6 +411,10 @@ func (s *Server) handlePeers(ctx context.Context, req mcp.CallToolRequest) (*mcp
 // ============================================
 
 func (s *Server) handleCentralNetworks(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networks, err := s.centralClient.Networks().List()
 	if err != nil {
 		return mcp.NewToolResultError(fmt.Sprintf("获取网络失败: %v", err)), nil
@@ -391,6 +435,10 @@ func (s *Server) handleCentralNetworks(ctx context.Context, req mcp.CallToolRequ
 }
 
 func (s *Server) handleCentralMembers(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return mcp.NewToolResultError(err.Error()), nil
@@ -419,6 +467,10 @@ func (s *Server) handleCentralMembers(ctx context.Context, req mcp.CallToolReque
 }
 
 func (s *Server) handleCentralAuthorize(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return mcp.NewToolResultError(err.Error()), nil
@@ -438,6 +490,10 @@ func (s *Server) handleCentralAuthorize(ctx context.Context, req mcp.CallToolReq
 }
 
 func (s *Server) handleCentralDeauthorize(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return mcp.NewToolResultError(err.Error()), nil
@@ -457,6 +513,10 @@ func (s *Server) handleCentralDeauthorize(ctx context.Context, req mcp.CallToolR
 }
 
 func (s *Server) handleCentralSetName(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return mcp.NewToolResultError(err.Error()), nil
@@ -481,6 +541,10 @@ func (s *Server) handleCentralSetName(ctx context.Context, req mcp.CallToolReque
 }
 
 func (s *Server) handleCentralSetIP(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	if r := s.ensureCentral(); r != nil {
+		return r, nil
+	}
+
 	networkID, err := req.RequireString("network_id")
 	if err != nil {
 		return mcp.NewToolResultError(err.Error()), nil
