@@ -2,6 +2,37 @@
 
 为 ZeroTier SDK 提供 MCP 服务支持，可与 Claude、Cursor 等 AI 工具集成。
 
+## Profile：按需挂载，别一次全注入
+
+工具定义会随每次请求重新注入上下文。全部 67 个工具约 7.7k token，
+而社区共识是活跃工具压在 10–20 个、超过 30–50 个模型选工具的准确率明显下滑。
+因此工具按域分组，用 `--profile`（或 `ZT_PROFILE` 环境变量）选择注册哪组：
+
+| Profile | 工具数 | 约 token | 内容 |
+|---|---|---|---|
+| `local` | 25 | 2.2k | 节点状态、网络、Peer、配置、健康、Moon、本地控制器 |
+| `central` | 30 | 2.9k | Central v1 云端 API（需 `ZT_CENTRAL_TOKEN`） |
+| `central-v2` | 12 | 2.6k | Central v2 云端 API（需 `ZT_CENTRAL_V2_TOKEN`） |
+| `all` | 67 | 7.7k | 全部（默认，兼容旧行为） |
+
+```bash
+zerotier-mcp --profile local          # 命令行
+ZT_PROFILE=central-v2 zerotier-mcp    # 环境变量
+```
+
+**推荐做法是在 MCP 配置里注册三个独立 server**，各自只注入自己那组定义，
+按会话需要启停：
+
+```json
+{
+  "mcpServers": {
+    "zerotier":             { "command": ".../zerotier-mcp", "args": ["--profile", "local"] },
+    "zerotier-central":     { "command": ".../zerotier-mcp", "args": ["--profile", "central"] },
+    "zerotier-central-v2":  { "command": ".../zerotier-mcp", "args": ["--profile", "central-v2"] }
+  }
+}
+```
+
 ## 安装
 
 ### 方式一：使用安装脚本（推荐）
@@ -69,196 +100,115 @@ s := mcp.New("zerotier", "1.1.0",
     mcp.WithLocalClient(myLocalClient),
     mcp.WithCentralClient(myCentralClient),
 )
+
+// 限定工具组（见顶部 Profile 一节）
+s := mcp.New("zerotier", "1.1.0",
+    mcp.WithProfile(mcp.ProfileLocal),
+)
 ```
 
 ## 可用工具
 
-### 本地 API
-
-| 工具                 | 描述                   |
-| -------------------- | ---------------------- |
-| `zt_status`          | 获取节点状态           |
-| `zt_networks`        | 列出已加入的网络       |
-| `zt_network_info`    | 获取网络详情           |
-| `zt_update_network`  | 更新网络设置           |
-| `zt_join`            | 加入网络               |
-| `zt_leave`           | 离开网络               |
-| `zt_peers`           | 列出 Peers             |
-| `zt_peer_info`       | 获取 Peer 详情         |
-
-#### 节点配置与健康检查
+### 本地节点（profile=local）
 
 | 工具                 | 描述                       |
 | -------------------- | -------------------------- |
+| `zt_status`          | 获取节点状态               |
+| `zt_networks`        | 列出已加入的网络           |
+| `zt_network_info`    | 获取网络详情               |
+| `zt_update_network`  | 更新网络设置               |
+| `zt_join`            | 加入网络                   |
+| `zt_leave`           | 离开网络                   |
+| `zt_peers`           | 列出 Peers                 |
+| `zt_peer_info`       | 获取 Peer 详情             |
 | `zt_config`          | 获取本地配置（local.conf） |
 | `zt_update_settings` | 更新 settings 段           |
 | `zt_health`          | 健康状态（探活用）         |
-
-#### Moon 根服务器管理
-
-| 工具              | 描述             |
-| ----------------- | ---------------- |
-| `zt_moons`        | 列出已加入的 Moon |
-| `zt_moon_info`    | Moon 详情        |
-| `zt_orbit_moon`   | 加入 Moon        |
-| `zt_deorbit_moon` | 离开 Moon        |
+| `zt_moons`           | 列出已加入的 Moon          |
+| `zt_moon_info`       | Moon 详情                  |
+| `zt_orbit_moon`      | 加入 Moon                  |
+| `zt_deorbit_moon`    | 离开 Moon                  |
 
 #### 本地控制器（需本机自托管 ZeroTier 控制器）
 
-| 工具                            | 描述                     |
-| ------------------------------- | ------------------------ |
-| `zt_controller_status`          | 获取控制器状态           |
-| `zt_controller_networks`        | 列出控制器管理的网络     |
-| `zt_controller_network_info`    | 获取网络配置详情         |
-| `zt_controller_members`         | 列出网络成员             |
-| `zt_controller_member_info`     | 获取成员详情             |
-| `zt_controller_create_network`  | 创建网络                 |
-| `zt_controller_update_network`  | 更新网络配置             |
-| `zt_controller_delete_network`  | 删除网络                 |
-| `zt_controller_update_member`   | 更新成员配置             |
-| `zt_controller_delete_member`   | 删除成员                 |
+| 工具                            | 描述                 |
+| ------------------------------- | -------------------- |
+| `zt_controller_status`          | 获取控制器状态       |
+| `zt_controller_networks`        | 列出控制器管理的网络 |
+| `zt_controller_network_info`    | 获取网络配置详情     |
+| `zt_controller_members`         | 列出网络成员         |
+| `zt_controller_member_info`     | 获取成员详情         |
+| `zt_controller_create_network`  | 创建网络             |
+| `zt_controller_update_network`  | 更新网络配置         |
+| `zt_controller_delete_network`  | 删除网络             |
+| `zt_controller_update_member`   | 更新成员配置         |
+| `zt_controller_delete_member`   | 删除成员             |
 
-### 云端 API（Central v1，需配置 ZT_CENTRAL_TOKEN）
+### Central v1（profile=central，需 ZT_CENTRAL_TOKEN）
 
-| 工具                                          | 描述                      |
-| --------------------------------------------- | ------------------------- |
-| `zt_central_networks`                         | 列出云端网络              |
-| `zt_central_network_info`                     | 网络详情                  |
-| `zt_central_create_network`                   | 创建网络                  |
-| `zt_central_update_network`                   | 更新网络                  |
-| `zt_central_delete_network`                   | 删除网络                  |
-| `zt_central_members`                          | 列出网络成员              |
-| `zt_central_member_info`                      | 成员详情                  |
-| `zt_central_authorize`                        | 授权成员                  |
-| `zt_central_deauthorize`                      | 取消授权                  |
-| `zt_central_authorize_with_ip`                | 授权并设置 IP/名称        |
-| `zt_central_set_name`                         | 设置成员名称              |
-| `zt_central_set_ip`                           | 设置成员 IP               |
-| `zt_central_delete_member`                    | 删除成员                  |
-| `zt_central_organization`                     | 组织信息（当前组织）      |
-| `zt_central_organization_members`             | 组织成员列表（需 org_id） |
-| `zt_central_invitations`                      | 邀请列表                  |
-| `zt_central_create_invitation`                | 创建邀请                  |
-| `zt_central_accept_invitation`                | 接受邀请                  |
-| `zt_central_decline_invitation`               | 拒绝邀请                  |
-| `zt_central_user`                             | 用户信息（需 user_id）    |
-| `zt_central_random_token`                     | 获取随机 Token            |
-| `zt_central_create_token`                     | 创建用户 Token            |
-| `zt_central_delete_token`                     | 删除用户 Token            |
-| `zt_central_set_network_user_permissions`     | 设置网络用户权限          |
+| 工具                                      | 描述                     |
+| ----------------------------------------- | ------------------------ |
+| `zt_central_networks`                     | 列出云端网络             |
+| `zt_central_network_info`                 | 网络详情                 |
+| `zt_central_create_network`               | 创建网络                 |
+| `zt_central_update_network`               | 更新网络                 |
+| `zt_central_delete_network`               | 删除网络                 |
+| `zt_central_members`                      | 列出网络成员             |
+| `zt_central_member_info`                  | 成员详情                 |
+| `zt_central_authorize`                    | 授权成员                 |
+| `zt_central_deauthorize`                  | 取消授权                 |
+| `zt_central_authorize_with_ip`            | 授权并设置 IP/名称       |
+| `zt_central_set_name`                     | 设置成员名称             |
+| `zt_central_set_ip`                       | 设置成员 IP              |
+| `zt_central_delete_member`                | 删除成员                 |
+| `zt_central_organization`                 | 组织信息                 |
+| `zt_central_organization_members`         | 组织成员列表             |
+| `zt_central_invitations`                  | 邀请列表                 |
+| `zt_central_create_invitation`            | 创建邀请                 |
+| `zt_central_accept_invitation`            | 接受邀请                 |
+| `zt_central_decline_invitation`           | 拒绝邀请                 |
+| `zt_central_user`                         | 用户信息                 |
+| `zt_central_create_token`                 | 创建用户 Token           |
+| `zt_central_delete_token`                 | 删除用户 Token           |
+| `zt_central_set_network_user_permissions` | 设置网络用户权限         |
+| `zt_central_batch_authorize`              | 批量授权成员             |
+| `zt_central_batch_deauthorize`            | 批量取消授权             |
+| `zt_central_batch_delete`                 | 批量删除成员             |
+| `zt_central_batch_rename`                 | 批量重命名（支持模板）   |
+| `zt_central_batch_set_ip`                 | 批量设置 IP              |
+| `zt_central_members_rank`                 | 成员排行榜/按字段排序    |
 
-### Central V2 工具（需配置 ZT_CENTRAL_V2_TOKEN）
+### Central v2（profile=central-v2，需 ZT_CENTRAL_V2_TOKEN）
 
-#### 组织与网络组
+12 个工具覆盖全部 65 个 v2 端点。每个工具用 `action` 参数区分操作，
+而不是一个操作一个工具——这是为了把工具定义从 7k token 压到 2.6k。
 
-| 工具                              | 描述                     |
-| --------------------------------- | ------------------------ |
-| `zt_central_v2_orgs`              | 列出组织                 |
-| `zt_central_v2_org`               | 组织详情                 |
-| `zt_central_v2_create_org`        | 创建组织                 |
-| `zt_central_v2_update_org`        | 更新组织名称             |
-| `zt_central_v2_delete_org`        | 删除组织                 |
-| `zt_central_v2_org_network_groups`| 列出组织下的网络组       |
-| `zt_central_v2_org_subscription`  | 组织订阅与配额           |
-| `zt_central_v2_invite_users`      | 邀请用户加入组织         |
-| `zt_central_v2_network_groups`    | 网络组列表               |
-| `zt_central_v2_network_group`     | 网络组详情               |
-| `zt_central_v2_create_network_group` | 创建网络组            |
-| `zt_central_v2_update_network_group` | 更新网络组           |
-| `zt_central_v2_delete_network_group` | 删除网络组           |
-| `zt_central_v2_network_group_networks` | 网络组内的网络      |
+| 工具                      | action                                                                   | 覆盖端点 |
+| ------------------------- | ------------------------------------------------------------------------ | -------- |
+| `zt_v2_orgs`              | list / get / create / update / delete / subscription / network_groups / invite_users | 8 |
+| `zt_v2_network_groups`    | list / get / create / update / delete / networks                         | 6        |
+| `zt_v2_networks`          | list / get / create / update / delete                                    | 5        |
+| `zt_v2_members`           | list / get / update / add / remove                                       | 5        |
+| `zt_v2_member_action`     | authorize / deauthorize / reject（单个或批量）                            | 6        |
+| `zt_v2_webhooks`          | list / get / create / update / delete / rotate_secret / delete_secret     | 7        |
+| `zt_v2_service_accounts`  | list / get / create / update / delete                                    | 5        |
+| `zt_v2_api_keys`          | get / create / update / delete                                           | 4        |
+| `zt_v2_iam`               | get / add / remove / replace / tree / search_principals                   | 16       |
+| `zt_v2_permissions`       | check                                                                    | 1        |
+| `zt_v2_flow_rules`        | get / update                                                             | 2        |
+| `zt_v2_user`              | update / delete                                                          | 2        |
 
-#### 网络与成员
+#### IAM 的 scope 参数
 
-| 工具                              | 描述                     |
-| --------------------------------- | ------------------------ |
-| `zt_central_v2_networks`          | 网络列表                 |
-| `zt_central_v2_network`           | 网络详情                 |
-| `zt_central_v2_create_network`    | 创建网络                 |
-| `zt_central_v2_update_network`    | 更新网络名称、描述与配置 |
-| `zt_central_v2_delete_network`    | 删除网络                 |
-| `zt_central_v2_network_members`   | 成员列表                 |
-| `zt_central_v2_network_member`    | 成员详情                 |
-| `zt_central_v2_update_network_member` | 更新成员属性         |
-| `zt_central_v2_add_members`       | 批量把设备加入网络       |
-| `zt_central_v2_remove_members`    | 批量移除设备             |
-| `zt_central_v2_authorize_member`  | 授权单个成员             |
-| `zt_central_v2_authorize_members` | 批量授权成员             |
-| `zt_central_v2_deauthorize_member`| 取消授权单个成员         |
-| `zt_central_v2_deauthorize_members` | 批量取消授权           |
-| `zt_central_v2_reject_member`     | 拒绝单个成员的加入申请   |
-| `zt_central_v2_reject_members`    | 批量拒绝加入申请         |
+`zt_v2_iam` 用 `scope` 区分三层资源，对应的资源 ID 参数名不同：
 
-#### Webhooks（2026-05-06 起提供）
+| scope            | 资源 ID 参数          | 可用角色举例                                       |
+| ---------------- | --------------------- | -------------------------------------------------- |
+| `org`            | `org_id`              | Owner / Admin / Editor / Viewer（向下继承）         |
+| `network_group`  | `network_group_id`    | NetworkGroupAdmin / NetworkGroupEditor / Viewer    |
+| `network`        | `network_id`          | NetworkAdmin / NetworkEditor / Viewer              |
 
-| 工具                                  | 描述                 |
-| ------------------------------------- | -------------------- |
-| `zt_central_v2_webhooks`              | 列出组织的 Webhook   |
-| `zt_central_v2_webhook`               | Webhook 详情         |
-| `zt_central_v2_create_webhook`        | 创建 Webhook         |
-| `zt_central_v2_update_webhook`        | 更新 Webhook         |
-| `zt_central_v2_delete_webhook`        | 删除 Webhook         |
-| `zt_central_v2_rotate_webhook_secret` | 轮换签名密钥         |
-| `zt_central_v2_delete_webhook_secret` | 提前作废旧密钥       |
-
-#### Service Accounts 与 API Keys
-
-| 工具                                      | 描述               |
-| ----------------------------------------- | ------------------ |
-| `zt_central_v2_service_accounts`          | 列出服务账号       |
-| `zt_central_v2_service_account`           | 服务账号详情       |
-| `zt_central_v2_create_service_account`    | 创建服务账号       |
-| `zt_central_v2_update_service_account`    | 更新服务账号       |
-| `zt_central_v2_delete_service_account`    | 删除服务账号       |
-| `zt_central_v2_api_key`                   | API Key 详情       |
-| `zt_central_v2_create_api_key`            | 创建 API Key       |
-| `zt_central_v2_update_api_key`            | 更新 API Key 描述  |
-| `zt_central_v2_delete_api_key`            | 删除 API Key       |
-
-#### IAM / ReBAC（组织、网络组、网络三层）
-
-| 工具                                  | 描述                     |
-| ------------------------------------- | ------------------------ |
-| `zt_central_v2_org_iam`               | 组织角色分配             |
-| `zt_central_v2_org_iam_tree`          | 组织权限树               |
-| `zt_central_v2_add_org_iam`           | 授予组织角色             |
-| `zt_central_v2_remove_org_iam`        | 撤销组织角色             |
-| `zt_central_v2_replace_org_iam`       | 替换组织角色             |
-| `zt_central_v2_network_iam`           | 网络角色分配             |
-| `zt_central_v2_add_network_iam`       | 授予网络角色             |
-| `zt_central_v2_remove_network_iam`    | 撤销网络角色             |
-| `zt_central_v2_replace_network_iam`   | 替换网络角色             |
-| `zt_central_v2_network_group_iam`     | 网络组角色分配           |
-| `zt_central_v2_add_network_group_iam` | 授予网络组角色           |
-| `zt_central_v2_remove_network_group_iam` | 撤销网络组角色        |
-| `zt_central_v2_replace_network_group_iam` | 替换网络组角色       |
-| `zt_central_v2_search_principals`     | 按邮箱搜索主体           |
-| `zt_central_v2_check_permissions`     | 检查凭据对资源的权限     |
-
-#### Flow Rules（2026-06-15 起提供 Custom Flow Rules）
-
-| 工具                                      | 描述                 |
-| ----------------------------------------- | -------------------- |
-| `zt_central_v2_network_flow_rules`        | 获取流规则配置       |
-| `zt_central_v2_update_network_flow_rules` | 更新流规则（custom / isolation） |
-
-#### 当前用户（API key 持有者自身）
-
-| 工具                       | 描述                             |
-| -------------------------- | -------------------------------- |
-| `zt_central_v2_user`       | 更新当前用户的姓名               |
-| `zt_central_v2_delete_user`| 删除当前用户账号（不可恢复）     |
-
-### 批量与排行榜（Central v1）
-
-| 工具                         | 描述                    |
-| ---------------------------- | ----------------------- |
-| `zt_central_batch_authorize`     | 批量授权成员            |
-| `zt_central_batch_deauthorize`   | 批量取消授权            |
-| `zt_central_batch_delete`        | 批量删除成员            |
-| `zt_central_batch_rename`        | 批量重命名（支持模板）  |
-| `zt_central_batch_set_ip`        | 批量设置 IP             |
-| `zt_central_members_rank`        | 成员排行榜/按字段排序   |
+`tree` 只支持 `scope=org`（返回组织 → 网络组 → 网络的完整权限树）。
 
 ## Claude Desktop 配置
 
@@ -307,6 +257,7 @@ make build-mcp-windows
 | `ZT_CENTRAL_TOKEN`    | Central v1 API Token       | 否   |
 | `ZT_CENTRAL_V2_TOKEN` | Central V2 Service Account | 否   |
 | `ZT_LOCAL_TOKEN`      | 本地节点 API Token         | 否   |
+| `ZT_PROFILE`          | 工具组，等同 `--profile`   | 否   |
 
 ## 故障排除
 

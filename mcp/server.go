@@ -19,6 +19,7 @@ type Server struct {
 	localClient     client.Client
 	centralClient   central.Client
 	centralV2Client *centralv2.ClientWithResponses
+	profile         Profile
 }
 
 // Option 服务配置选项
@@ -77,6 +78,11 @@ func New(name, version string, opts ...Option) *Server {
 		s.localClient = client.New()
 	}
 
+	// 默认注册全部工具组
+	if s.profile == "" {
+		s.profile = ProfileAll
+	}
+
 	// 创建 MCP 服务器
 	s.mcpServer = server.NewMCPServer(
 		name,
@@ -101,21 +107,23 @@ func (s *Server) MCPServer() *server.MCPServer {
 	return s.mcpServer
 }
 
-// registerTools 注册所有工具
+// registerTools 按 profile 注册工具组
 func (s *Server) registerTools() {
-	// 本地 API 工具
-	s.registerLocalTools()
-	s.registerLocalExtraTools()
+	// 本地 API 工具：节点状态、网络、Peer、配置、健康、Moon、本地控制器
+	if s.wants(ProfileLocal) {
+		s.registerLocalTools()
+		s.registerLocalExtraTools()
+	}
 
-	// 云端 API 工具（如果配置了）
-	if s.centralClient != nil {
+	// 云端 API 工具（Central v1，需要 token）
+	if s.wants(ProfileCentral) && s.centralClient != nil {
 		s.registerCentralTools()
 		s.registerCentralExtraTools()
 		s.registerBatchTools()
 	}
 
-	// Central V2 API 工具
-	if s.centralV2Client != nil {
+	// Central V2 API 工具（需要 token）
+	if s.wants(ProfileCentralV2) && s.centralV2Client != nil {
 		s.registerCentralV2Tools()
 	}
 }
